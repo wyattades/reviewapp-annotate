@@ -107,10 +107,28 @@ export function createReviewAppPrFinder({
   ) {
     const key = `${repo}#${pull.number}`;
     if (read.get(key) === pull.updatedAt) return;
+    for (const provider of providers) {
+      if (!provider.pullUrls) continue;
+      try {
+        const { number, state, headRef } = pull;
+        for (const url of provider.pullUrls({ repo, number, state, headRef })) {
+          const host = previewHostname(url);
+          if (host) remember(host, repo, pull, learned);
+        }
+      } catch (error) {
+        onError?.(error, {
+          what: "providerPullUrls",
+          provider: provider.id,
+          repo,
+          pr: pull.number,
+        });
+      }
+    }
     try {
       for (const comment of await github.listComments(repo, pull.number)) {
         for (const provider of providers) {
-          if (!provider.botLogins.includes(comment.authorLogin)) continue;
+          if (!provider.parseUrls) continue;
+          if (!provider.botLogins?.includes(comment.authorLogin)) continue;
           for (const url of provider.parseUrls(comment.body)) {
             const host = previewHostname(url);
             if (host) remember(host, repo, pull, learned);

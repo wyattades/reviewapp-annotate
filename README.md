@@ -172,7 +172,7 @@ createHandler({
 
 ### Custom providers
 
-A provider tells the server which bot's PR comments to trust, and how to read the review app URLs out of one (`parseUrls` returns URLs or bare hostnames, or `[]` for a comment that isn't announcing a preview). This one finds Heroku review apps from a comment your GitHub Actions workflow posts:
+A provider tells the server which bot's PR comments to trust (`botLogins`), and how to read the review app URLs out of one (`parseUrls` returns URLs or bare hostnames, or `[]` for a comment that isn't announcing a preview). This one finds Heroku review apps from a comment your GitHub Actions workflow posts:
 
 ```ts
 import type { Provider } from "reviewapp-annotate/server";
@@ -185,6 +185,25 @@ const heroku: Provider = {
 };
 
 createHandler({ additionalProviders: [heroku] /* ... */ });
+```
+
+Where a host names each preview after its branch, a provider can work out a PR's review apps from the PR itself instead (`pullUrls`), with no comment to read. It's told the PR's `repo`, `number`, `state` and `headRef`, and is called for every PR the server reads. This one finds Cloudflare Worker Previews on a custom domain, even when Cloudflare's comment doesn't name them:
+
+```ts
+const previews: Provider = {
+  id: "worker-previews",
+  pullUrls: ({ repo, headRef }) => {
+    if (repo !== "acme/site") return [];
+    // how Cloudflare names a Preview: lowercased, other characters as `-`,
+    // cut so `<name>-<worker>` fits in a 63-character DNS label
+    const name = headRef
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 63 - "-site".length);
+    return [`https://${name}.previews.acme.com`];
+  },
+};
 ```
 
 ## Notifications

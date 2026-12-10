@@ -3,17 +3,41 @@
  * comment on the PR, from a bot. A provider says which accounts' comments to
  * trust and how to read the preview hostnames out of one, by the comment's own
  * structure, so a custom domain is found as readily as `*.vercel.app`.
+ *
+ * Or, where a host names its previews by branch and doesn't say so reliably in
+ * a comment, a provider can name a PR's review apps from the PR itself
+ * (`pullUrls`).
  */
 export type Provider = {
   id: string;
   /** the accounts whose comments name its review apps: anyone else's are ignored */
-  botLogins: string[];
+  botLogins?: string[];
   /**
    * The review apps a comment announces, as URLs (`https://…`) or bare
    * hostnames; none if it isn't this provider's kind of comment.
    */
-  parseUrls: (commentBody: string) => string[];
+  parseUrls?: (commentBody: string) => string[];
+  /**
+   * The review apps a PR has, worked out from the PR itself (its repo and
+   * head branch), as URLs or bare hostnames; none if it has none of this
+   * provider's. Called for every PR the finder reads, comments or not.
+   */
+  pullUrls?: (pull: ProviderPull) => string[];
 };
+
+/** What a provider's `pullUrls` is told about a PR. */
+export type ProviderPull = {
+  /** `owner/name` */
+  repo: string;
+  number: number;
+  state: "open" | "closed";
+  /** the head branch's name */
+  headRef: string;
+};
+
+/** A provider that reads its bot's comments, as the built-in ones do. */
+type CommentProvider = Provider &
+  Required<Pick<Provider, "botLogins" | "parseUrls">>;
 
 type ProviderOptions = {
   /** to trust other accounts, e.g. your own workflow's, instead of the default */
@@ -102,7 +126,7 @@ export function previewHosts(body: string) {
  * alias (or a custom branch domain), but not each deployment's own URL, so
  * only the alias finds its PR.
  */
-export const vercel = (options: ProviderOptions = {}): Provider => ({
+export const vercel = (options: ProviderOptions = {}): CommentProvider => ({
   id: "vercel",
   botLogins: options.botLogins ?? ["vercel[bot]"],
   parseUrls: (body) => (/vercel/i.test(body) ? previewHosts(body) : []),
@@ -113,7 +137,7 @@ export const vercel = (options: ProviderOptions = {}): Provider => ({
  * branch URL) and Pages (a preview URL and a branch preview URL). Previews on
  * `workers.dev`, `pages.dev` or a custom domain.
  */
-export const cloudflare = (options: ProviderOptions = {}): Provider => ({
+export const cloudflare = (options: ProviderOptions = {}): CommentProvider => ({
   id: "cloudflare",
   botLogins: options.botLogins ?? ["cloudflare-workers-and-pages[bot]"],
   parseUrls: (body) => (/cloudflare/i.test(body) ? previewHosts(body) : []),
@@ -124,7 +148,7 @@ export const cloudflare = (options: ProviderOptions = {}): Provider => ({
  * (`deploy-preview-12--site.netlify.app`) and, when it has one, the branch
  * deploy, or a custom domain for either.
  */
-export const netlify = (options: ProviderOptions = {}): Provider => ({
+export const netlify = (options: ProviderOptions = {}): CommentProvider => ({
   id: "netlify",
   botLogins: options.botLogins ?? ["netlify[bot]"],
   parseUrls: (body) =>
