@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-floating-promises */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { defaultProviders } from "./providers";
+import { defaultProviders, type Provider } from "./providers";
 import { createReviewAppPrFinder } from "./review-app-pr-finder";
 import type { SharedCache } from "./shared-cache";
 import { createFakeGitHub } from "./testing/fake-github";
@@ -162,6 +162,90 @@ describe("finder", () => {
 
     assert.equal((await find("https://four.review.example.com"))?.prNumber, 4);
     assert.equal((await find("https://four-alt.example.com"))?.prNumber, 4);
+  });
+
+  describe("a provider that names review apps from the PR itself", () => {
+    /** previews at `<branch>.preview.example.com` in o/web, as a host that names them by branch does */
+    const byBranch: Provider = {
+      id: "by-branch",
+      parseUrls: ({ repo, headRef }) =>
+        repo === "o/web" ? [`https://${headRef}.preview.example.com`] : [],
+    };
+    const finder = (fake: ReturnType<typeof createFakeGitHub>) =>
+      createReviewAppPrFinder({
+        github: fake.port,
+        repos: ["o/web", "o/api"],
+        providers: [...defaultProviders(), byBranch],
+      });
+
+    it("finds a PR no bot has commented on", async () => {
+      const fake = createFakeGitHub();
+      fake.addPull("o/web", { number: 7, headRef: "new-pricing" });
+      const { find } = finder(fake);
+
+      assert.deepEqual(await find("https://new-pricing.preview.example.com"), {
+        repo: "o/web",
+        prNumber: 7,
+      });
+      assert.equal(await find("https://old-pricing.preview.example.com"), null);
+    });
+
+    it("is told the PR's repo, so it names only its own", async () => {
+      const fake = createFakeGitHub();
+      fake.addPull("o/api", { number: 8, headRef: "new-pricing" });
+      const { find } = finder(fake);
+
+      assert.equal(await find("https://new-pricing.preview.example.com"), null);
+    });
+
+    it("still finds what the bots' comments name", async () => {
+      const fake = createFakeGitHub();
+      fake.addPull("o/web", { number: 9, headRef: "feature" });
+      fake.addComment("o/web", 9, {
+        authorLogin: VERCEL,
+        body: vercelComment("https://web-git-feature-team.vercel.app"),
+      });
+      const { find } = finder(fake);
+
+      assert.equal(
+        (await find("https://web-git-feature-team.vercel.app"))?.prNumber,
+        9,
+      );
+      assert.equal(
+        (await find("https://feature.preview.example.com"))?.prNumber,
+        9,
+      );
+    });
+
+    it("carries on, and says so, when it throws", async () => {
+      const fake = createFakeGitHub();
+      fake.addPull("o/web", { number: 10, headRef: "feature" });
+      fake.addComment("o/web", 10, {
+        authorLogin: VERCEL,
+        body: vercelComment("https://web-git-feature-team.vercel.app"),
+      });
+      const errors: unknown[] = [];
+      const { find } = createReviewAppPrFinder({
+        github: fake.port,
+        repos: ["o/web"],
+        providers: [
+          ...defaultProviders(),
+          {
+            id: "broken",
+            parseUrls: () => {
+              throw new Error("boom");
+            },
+          },
+        ],
+        onError: (error) => errors.push(error),
+      });
+
+      assert.equal(
+        (await find("https://web-git-feature-team.vercel.app"))?.prNumber,
+        10,
+      );
+      assert.equal(errors.length, 1);
+    });
   });
 
   it("refuses origins that can't be review apps, without asking GitHub", async () => {
