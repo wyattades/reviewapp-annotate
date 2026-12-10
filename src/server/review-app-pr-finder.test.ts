@@ -90,6 +90,30 @@ describe("finder", () => {
     );
   });
 
+  it("finds a Worker Preview at its own address when Cloudflare's comment names only the deployment's", async () => {
+    const { fake, find } = setup();
+    fake.addPull("o/web", { number: 75, headRef: "for-employers-v2" });
+    fake.addComment("o/web", 75, {
+      authorLogin: CLOUDFLARE,
+      body: `Cloudflare builds and deploys previews for this pull request.
+<a href="https://dash.cloudflare.com/?to=/1/workers/services/view/landing/production/previews/for-employers-v2/deployments/b386bb1e-a39f">Deployed</a>
+<a href="https://b386bb1e.preview.acme.com">Preview 1</a><br><a href="https://b386bb1e-landing.acme-dev.workers.dev">Preview 2</a>`,
+    });
+
+    for (const origin of [
+      "https://for-employers-v2.preview.acme.com",
+      "https://for-employers-v2-landing.acme-dev.workers.dev",
+      "https://b386bb1e.preview.acme.com",
+    ]) {
+      assert.deepEqual(
+        await find(origin),
+        { repo: "o/web", prNumber: 75 },
+        origin,
+      );
+    }
+    assert.equal(await find("https://other-branch.preview.acme.com"), null);
+  });
+
   it("finds a review app on a custom domain", async () => {
     const { fake, find } = setup();
     fake.addPull("o/web", { number: 5, headRef: "checkout-v2" });

@@ -116,8 +116,44 @@ export const vercel = (options: ProviderOptions = {}): Provider => ({
 export const cloudflare = (options: ProviderOptions = {}): Provider => ({
   id: "cloudflare",
   botLogins: options.botLogins ?? ["cloudflare-workers-and-pages[bot]"],
-  parseUrls: (body) => (/cloudflare/i.test(body) ? previewHosts(body) : []),
+  parseUrls: (body) => {
+    if (!/cloudflare/i.test(body)) return [];
+    // not its "Learn more about Cloudflare previews" link
+    const hosts = previewHosts(body).filter(
+      (host) => !/(^|\.)cloudflare\.com$/.test(host),
+    );
+    return unique([...hosts, ...workerPreviewHosts(body, hosts)]);
+  },
 });
+
+/** A Worker Preview's page in the dashboard, named by its alias: `…/previews/<alias>/…`. */
+const PREVIEW_DASHBOARD_LINK =
+  /dash\.cloudflare\.com\/[^\s"'<>)]*\/workers\/services\/view\/[^/\s"'<>)]+\/[^/\s"'<>)]+\/previews\/([a-z0-9-]+)(?=[/"'<>)\s]|$)/gi;
+/** A Worker Preview deployment's own address: its 8-character ID, alone or before `-<worker>`. */
+const DEPLOYMENT_LABEL = /^[0-9a-f]{8}(?=-|$)/;
+
+/**
+ * A Worker Preview's stable address, when the comment names only each
+ * deployment's (`<id>.example.com`, `<id>-<worker>.<sub>.workers.dev`), as
+ * Workers Builds' comment sometimes does ("Preview URL unavailable"). The
+ * comment's dashboard links still name the Preview, so its address is the
+ * deployment's with the ID swapped for that name.
+ */
+function workerPreviewHosts(body: string, hosts: string[]) {
+  const names = unique(
+    [...body.matchAll(PREVIEW_DASHBOARD_LINK)].map((m) => m[1]!.toLowerCase()),
+  );
+  // one Preview per comment; more than one, and which is whose is a guess
+  if (names.length !== 1) return [];
+  const [name] = names;
+
+  return hosts.flatMap((host) => {
+    const [label, ...rest] = host.split(".");
+    return DEPLOYMENT_LABEL.test(label!)
+      ? [[label!.replace(DEPLOYMENT_LABEL, name!), ...rest].join(".")]
+      : [];
+  });
+}
 
 /**
  * Netlify's "Deploy Preview for site ready!" comment: the deploy preview

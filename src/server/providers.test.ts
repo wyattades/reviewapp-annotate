@@ -141,6 +141,62 @@ describe("cloudflare", () => {
     ]);
   });
 
+  describe("a Worker Preview whose comment names only its deployment", () => {
+    // Workers Builds' comment as left on a real PR when it got no Preview URL
+    // ("Preview URL unavailable"): each deployment's addresses, and dashboard
+    // links naming the Preview
+    const comment = (
+      preview: string,
+      deployment: string,
+    ) => `Cloudflare builds and deploys previews for this pull request. [Learn more about Cloudflare previews](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/#pull-request-comment).
+<table><tbody><tr>
+  <td><a href="https://dash.cloudflare.com/?to=/7458/workers/services/view/stepful-landing/production">stepful-landing</a></td>
+  <td><a href="https://dash.cloudflare.com/?to=/7458/workers/services/view/stepful-landing/production/previews/${preview}/deployments/${deployment}-a39f-43bc">Deployed</a></td>
+  <td><a href="https://${deployment}.landing-staging.acme.com">Preview 1</a><br><a href="https://${deployment}-stepful-landing.acme-dev.workers.dev">Preview 2</a></td>
+</tr></tbody></table>
+<sub><a href="https://dash.cloudflare.com/?to=/7458/workers/services/view/stepful-landing/production/previews/${preview}">Dashboard</a></sub>`;
+
+    it("adds the Preview's own addresses, named by its dashboard link", () => {
+      assert.deepEqual(
+        cloudflare().parseUrls(comment("for-employers-v2", "3f9ec2b8")),
+        [
+          "3f9ec2b8.landing-staging.acme.com",
+          "3f9ec2b8-stepful-landing.acme-dev.workers.dev",
+          "for-employers-v2.landing-staging.acme.com",
+          "for-employers-v2-stepful-landing.acme-dev.workers.dev",
+        ],
+      );
+    });
+
+    it("takes the name as Cloudflare cut it", () => {
+      const hosts = cloudflare().parseUrls(
+        comment("jamiemichalski-gro-2039-set-up-and-launch-the-m", "d0b1ddbf"),
+      );
+      assert.ok(
+        hosts.includes(
+          "jamiemichalski-gro-2039-set-up-and-launch-the-m.landing-staging.acme.com",
+        ),
+      );
+    });
+
+    it("guesses nothing when the links name more than one Preview", () => {
+      const body = comment("one", "3f9ec2b8").replace(
+        "previews/one/deployments",
+        "previews/two/deployments",
+      );
+      assert.equal(cloudflare().parseUrls(body).length, 2);
+    });
+
+    it("leaves Pages alone: its comment names the branch address itself", () => {
+      const body = `## Deploying site with Cloudflare Pages
+<a href='https://37db1633.site.pages.dev'>Preview URL</a>
+[View logs](https://dash.cloudflare.com/?to=/31fd/pages/view/site/37db1633)`;
+      assert.deepEqual(cloudflare().parseUrls(body), [
+        "37db1633.site.pages.dev",
+      ]);
+    });
+  });
+
   it("ignores a comment that isn't Cloudflare's", () => {
     assert.deepEqual(
       cloudflare().parseUrls("Preview URL: https://example.com"),
