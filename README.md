@@ -172,7 +172,9 @@ createHandler({
 
 ### Custom providers
 
-A provider tells the server which bot's PR comments to trust (`botLogins`), and how to read the review app URLs out of one (`parseUrls` returns URLs or bare hostnames, or `[]` for a comment that isn't announcing a preview). This one finds Heroku review apps from a comment your GitHub Actions workflow posts:
+A provider tells the server which bots' PR comments to trust (`botLogins`), and how to find a PR's review apps (`parseUrls`). `parseUrls` is called once for each PR the server reads. It gets the PR's `repo`, `number`, `state` and `headRef`, plus `comments`: the bodies of the comments those bots left, oldest first. It returns URLs or bare hostnames, or `[]` if the PR has none of this provider's.
+
+This one finds Heroku review apps from a comment your GitHub Actions workflow posts:
 
 ```ts
 import type { Provider } from "reviewapp-annotate/server";
@@ -180,19 +182,21 @@ import type { Provider } from "reviewapp-annotate/server";
 const heroku: Provider = {
   id: "heroku",
   botLogins: ["github-actions[bot]"],
-  parseUrls: (commentBody) =>
-    commentBody.match(/https:\/\/[\w.-]+\.herokuapp\.com/g) ?? [],
+  parseUrls: ({ comments }) =>
+    comments.flatMap(
+      (body) => body.match(/https:\/\/[\w.-]+\.herokuapp\.com/g) ?? [],
+    ),
 };
 
 createHandler({ additionalProviders: [heroku] /* ... */ });
 ```
 
-Where a host names each preview after its branch, a provider can work out a PR's review apps from the PR itself instead (`pullUrls`), with no comment to read. It's told the PR's `repo`, `number`, `state` and `headRef`, and is called for every PR the server reads. This one finds Cloudflare Worker Previews on a custom domain, even when Cloudflare's comment doesn't name them:
+Where a host names each preview after its branch, a provider needs no comment at all. This one finds Cloudflare Worker Previews on a custom domain:
 
 ```ts
 const previews: Provider = {
   id: "worker-previews",
-  pullUrls: ({ repo, headRef }) => {
+  parseUrls: ({ repo, headRef }) => {
     if (repo !== "acme/site") return [];
     // how Cloudflare names a Preview: lowercased, other characters as `-`,
     // cut so `<name>-<worker>` fits in a 63-character DNS label

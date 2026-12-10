@@ -168,7 +168,7 @@ describe("finder", () => {
     /** previews at `<branch>.preview.example.com` in o/web, as a host that names them by branch does */
     const byBranch: Provider = {
       id: "by-branch",
-      pullUrls: ({ repo, headRef }) =>
+      parseUrls: ({ repo, headRef }) =>
         repo === "o/web" ? [`https://${headRef}.preview.example.com`] : [],
     };
     const finder = (fake: ReturnType<typeof createFakeGitHub>) =>
@@ -232,7 +232,7 @@ describe("finder", () => {
           ...defaultProviders(),
           {
             id: "broken",
-            pullUrls: () => {
+            parseUrls: () => {
               throw new Error("boom");
             },
           },

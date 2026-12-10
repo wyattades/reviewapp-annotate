@@ -8,9 +8,20 @@ import {
   previewHostname,
   previewHosts,
   vercel,
+  type Provider,
 } from "./providers";
 
 // the comment bodies below are real ones, trimmed
+
+/** What a provider finds in a PR whose bot left this comment. */
+const parse = (provider: Provider, commentBody: string) =>
+  provider.parseUrls({
+    repo: "o/web",
+    number: 1,
+    state: "open",
+    headRef: "feature",
+    comments: [commentBody],
+  });
 
 describe("netlify", () => {
   const comment = (
@@ -29,23 +40,22 @@ _To edit notification comments on pull requests, go to your [Netlify project con
 
   it("reads the deploy preview, not Netlify's own links", () => {
     assert.deepEqual(
-      netlify().parseUrls(
-        comment("https://deploy-preview-12--acme.netlify.app"),
-      ),
+      parse(netlify(), comment("https://deploy-preview-12--acme.netlify.app")),
       ["deploy-preview-12--acme.netlify.app"],
     );
   });
 
   it("reads a custom domain just as well", () => {
     assert.deepEqual(
-      netlify().parseUrls(comment("https://pr-12.preview.example.com")),
+      parse(netlify(), comment("https://pr-12.preview.example.com")),
       ["pr-12.preview.example.com"],
     );
   });
 
   it("ignores a comment that isn't Netlify's", () => {
     assert.deepEqual(
-      netlify().parseUrls(
+      parse(
+        netlify(),
         "Deploy Preview | [https://a.example.com](https://a.example.com)",
       ),
       [],
@@ -65,20 +75,19 @@ The latest updates on your projects. Learn more about [Vercel for GitHub](https:
 
   it("reads the preview link, not Vercel's own", () => {
     assert.deepEqual(
-      vercel().parseUrls(comment("https://web-git-feature-acme.vercel.app")),
+      parse(vercel(), comment("https://web-git-feature-acme.vercel.app")),
       ["web-git-feature-acme.vercel.app"],
     );
   });
 
   it("reads a custom branch domain just as well", () => {
-    assert.deepEqual(
-      vercel().parseUrls(comment("https://staging.example.com")),
-      ["staging.example.com"],
-    );
+    assert.deepEqual(parse(vercel(), comment("https://staging.example.com")), [
+      "staging.example.com",
+    ]);
   });
 
   it("ignores a comment that isn't Vercel's", () => {
-    assert.deepEqual(vercel().parseUrls("[Preview](https://example.com)"), []);
+    assert.deepEqual(parse(vercel(), "[Preview](https://example.com)"), []);
   });
 });
 
@@ -88,7 +97,7 @@ describe("cloudflare", () => {
 | Status | Name | Latest Commit | Preview URL | Updated (UTC) |
 | -|-|-|-|-|
 | ✅ Deployment successful! <br>[View logs](https://dash.cloudflare.com/?to=/a196/workers/services/view/za/production/builds/7f11) | za-docs-telemetry | b86d2a1b | <a href='https://469c7691-za-docs-telemetry.acme-dev.workers.dev'>Commit Preview URL</a><br><br><a href='https://chore-update-submodules-za-docs-telemetry.acme-dev.workers.dev'>Branch Preview URL</a> | Oct 18 2026 |`;
-    assert.deepEqual(cloudflare().parseUrls(body), [
+    assert.deepEqual(parse(cloudflare(), body), [
       "469c7691-za-docs-telemetry.acme-dev.workers.dev",
       "chore-update-submodules-za-docs-telemetry.acme-dev.workers.dev",
     ]);
@@ -100,7 +109,7 @@ describe("cloudflare", () => {
 <!-- Preview URL -->
 ### Preview URL: https://cursor-feature-phase-1-2-4dc5-acme-landing.acme-dev.workers.dev (commit a34ce25)
 ###### This URL reflects your latest Preview deployment`;
-    assert.deepEqual(cloudflare().parseUrls(body), [
+    assert.deepEqual(parse(cloudflare(), body), [
       "cursor-feature-phase-1-2-4dc5-acme-landing.acme-dev.workers.dev",
     ]);
   });
@@ -111,7 +120,7 @@ describe("cloudflare", () => {
 <!-- Preview URL -->
 ### Preview URL: https://cursor-feature-phase-1-2-4dc5.landing2.acme.com, https://cursor-feature-phase-1-2-4dc5-acme-landing.acme-dev.workers.dev (commit 4066510)
 ###### This URL reflects your latest Preview deployment`;
-    assert.deepEqual(cloudflare().parseUrls(body), [
+    assert.deepEqual(parse(cloudflare(), body), [
       "cursor-feature-phase-1-2-4dc5.landing2.acme.com",
       "cursor-feature-phase-1-2-4dc5-acme-landing.acme-dev.workers.dev",
     ]);
@@ -119,7 +128,8 @@ describe("cloudflare", () => {
 
   it("doesn't take a trailing full stop or colon for part of the address", () => {
     assert.deepEqual(
-      cloudflare().parseUrls(
+      parse(
+        cloudflare(),
         "Cloudflare\n### Preview URL: https://a.acme.com. Ready.\nPreview URL:\nhttps://b.acme.com:",
       ),
       ["a.acme.com", "b.acme.com"],
@@ -135,7 +145,7 @@ describe("cloudflare", () => {
 <a href='https://staging.example.org'>https://staging.example.org</a>
 </td></tr></table>
 [View logs](https://dash.cloudflare.com/?to=/31fd/pages/view/2020-website-archive/37db1633)`;
-    assert.deepEqual(cloudflare().parseUrls(body), [
+    assert.deepEqual(parse(cloudflare(), body), [
       "37db1633.website-b1o.pages.dev",
       "staging.example.org",
     ]);
@@ -143,7 +153,7 @@ describe("cloudflare", () => {
 
   it("ignores a comment that isn't Cloudflare's", () => {
     assert.deepEqual(
-      cloudflare().parseUrls("Preview URL: https://example.com"),
+      parse(cloudflare(), "Preview URL: https://example.com"),
       [],
     );
   });

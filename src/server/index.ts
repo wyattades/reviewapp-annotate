@@ -24,6 +24,6 @@ export {
   previewHosts,
   vercel,
   type Provider,
-  type ProviderPull,
+  type ProviderPr,
 } from "./providers";
 export type { SharedCache } from "./shared-cache";

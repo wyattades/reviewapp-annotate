@@ -1,4 +1,4 @@
-import type { GitHubPort, PullSummary } from "./github";
+import type { GitHubPort, IssueComment, PullSummary } from "./github";
 import { normalizeOrigin } from "./origin";
 import { previewHostname, type Provider } from "./providers";
 import type { SharedCache } from "./shared-cache";
@@ -107,39 +107,45 @@ export function createReviewAppPrFinder({
   ) {
     const key = `${repo}#${pull.number}`;
     if (read.get(key) === pull.updatedAt) return;
+
+    let comments: IssueComment[] = [];
+    let readAll = true;
+    try {
+      comments = await github.listComments(repo, pull.number);
+    } catch (error) {
+      // the providers can still name what they can from the PR alone
+      readAll = false;
+      onError?.(error, { what: "readPullComments", repo, pr: pull.number });
+    }
+
+    const { number, state, headRef } = pull;
     for (const provider of providers) {
-      if (!provider.pullUrls) continue;
+      const bodies = comments
+        .filter((c) => provider.botLogins?.includes(c.authorLogin))
+        .map((c) => c.body);
       try {
-        const { number, state, headRef } = pull;
-        for (const url of provider.pullUrls({ repo, number, state, headRef })) {
+        const urls = provider.parseUrls({
+          repo,
+          number,
+          state,
+          headRef,
+          comments: bodies,
+        });
+        for (const url of urls) {
           const host = previewHostname(url);
           if (host) remember(host, repo, pull, learned);
         }
       } catch (error) {
+        // one provider that throws shouldn't stop the others
         onError?.(error, {
-          what: "providerPullUrls",
+          what: "providerParseUrls",
           provider: provider.id,
           repo,
           pr: pull.number,
         });
       }
     }
-    try {
-      for (const comment of await github.listComments(repo, pull.number)) {
-        for (const provider of providers) {
-          if (!provider.parseUrls) continue;
-          if (!provider.botLogins?.includes(comment.authorLogin)) continue;
-          for (const url of provider.parseUrls(comment.body)) {
-            const host = previewHostname(url);
-            if (host) remember(host, repo, pull, learned);
-          }
-        }
-      }
-      read.set(key, pull.updatedAt);
-    } catch (error) {
-      // one PR we can't read shouldn't stop the search
-      onError?.(error, { what: "readPullComments", repo, pr: pull.number });
-    }
+    if (readAll) read.set(key, pull.updatedAt);
   }
 
   const fresh = (host: string) => {
