@@ -1,6 +1,6 @@
 {
   "name": "reviewapp-annotate",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Comment on review-apps and previews (Vercel, Cloudflare, Netlify, etc.), all stored in a PR comment",
   "keywords": [
     "review-app",
@@ -79,6 +79,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
@@ -88,7 +89,8 @@
     "build:widget": "node --experimental-strip-types ./scripts/build.ts --widget-only",
     "typecheck": "pnpm build:widget && tsc --noEmit -p .",
     "test": "pnpm build:widget && bun test src",
-    "test:visual": "playwright test",
+    "test:e2e": "playwright test tests/e2e",
+    "test:visual": "playwright test tests/visual",
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {

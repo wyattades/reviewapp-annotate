@@ -84,7 +84,7 @@ Or load it from a CDN, pinned to a version. A CDN can't know where your server i
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/reviewapp-annotate@0.6.0/dist/widget.js"
+  src="https://cdn.jsdelivr.net/npm/reviewapp-annotate@0.9.0/dist/widget.js"
   data-api="https://your-app.example.com/api/reviewapp-annotate"
 ></script>
 ```
@@ -332,6 +332,7 @@ pnpm install
 pnpm dev           # the widget's playground at http://localhost:4321, rebuilt on save
 pnpm typecheck
 pnpm test
+pnpm test:e2e      # the widget on the playground, in Chrome's and Safari's engines
 pnpm test:visual   # the widget's screenshots, in Chrome's and Safari's engines
 pnpm build
 pnpm screenshots   # the README's images, from the playground
@@ -339,7 +340,9 @@ pnpm screenshots   # the README's images, from the playground
 
 The playground (`playground/`) is a review app with the widget (`index.html`) and the PR it comments on, as GitHub shows it (`pr.html`). The widget runs against a fake server in the page, so you can try commenting, replying, resolving and moving pins without GitHub or a deployed review app. The PR page shows the comment the server would write, built with its own formatter and updated as you go: tick a box to resolve a thread, or edit the comment (its `···` menu) as an agent would. A toolbar at the bottom switches pages, resets the threads, and signs in or out.
 
-`pnpm test:visual` (first `pnpm exec playwright install chromium webkit`) takes screenshots of a page of hard cases (`tests/visual/page.html`) with the widget and with the browser, and compares them. `pnpm test:visual compare` does the same for html2canvas-pro, which the widget used before, and prints both side by side. `pnpm exec playwright test --reporter html` shows each pair and their difference. Screenshots are made with [snapdom](https://github.com/zumerlab/snapdom), with a few changes applied when the widget is bundled (`scripts/snapdom-patch.ts`); after updating it, run these tests.
+`pnpm test:e2e` (first `pnpm exec playwright install chromium webkit`) comments, replies, edits, moves and resolves threads on the playground; CI runs it.
+
+`pnpm test:visual`, which CI doesn't run, takes screenshots of a page of hard cases (`tests/visual/page.html`) with the widget and with the browser, and compares them. `pnpm exec playwright test compare` does the same for html2canvas-pro, which the widget used before, and prints both side by side. `pnpm exec playwright test --reporter html` shows each pair and their difference. Screenshots are made with [snapdom](https://github.com/zumerlab/snapdom), with a few changes applied when the widget is bundled (`scripts/snapdom-patch.ts`); after updating it, run these tests.
 
 `pnpm screenshots` drives both pages in headless Chrome (the installed Chrome, or `pnpm exec playwright install chromium`) and writes `docs/hero.png` and `docs/mobile.png`: change the playground, then run it again.
 
