@@ -5,6 +5,9 @@ export type { Rect, StoredItem, StoredReply };
 /** A thread, or one still being sent. */
 export type ShownItem = StoredItem & { pending?: boolean };
 
+/** How the id of a reply still being sent starts: the server hasn't given it one. */
+export const PENDING_REPLY = "pending-reply-";
+
 /** Who's signed in and which PR this is, as the API says. */
 export type Context = ReviewContext;
 

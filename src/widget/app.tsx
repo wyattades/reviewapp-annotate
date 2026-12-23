@@ -27,7 +27,14 @@ import { Pins } from "./pins";
 import { SelectOverlay } from "./select-overlay";
 import { PANEL_WIDTH, ROUND_SIZE, STYLES } from "./styles";
 import { Thread, type ThreadActions } from "./thread";
-import type { Context, Draft, Rect, ShownItem, Target } from "./types";
+import {
+  type Context,
+  type Draft,
+  PENDING_REPLY,
+  type Rect,
+  type ShownItem,
+  type Target,
+} from "./types";
 import { px } from "./px";
 
 const POLL_MS = 10_000;
@@ -392,7 +399,7 @@ export function App({ host }: { host: HTMLElement }) {
                   replies: [
                     ...p.replies,
                     {
-                      id: `pending-reply-${nextId++}`,
+                      id: `${PENDING_REPLY}${nextId++}`,
                       author: context?.user ?? "",
                       avatar: context?.image ?? null,
                       authorId: context?.userId ?? "",
@@ -411,7 +418,7 @@ export function App({ host }: { host: HTMLElement }) {
           replies: [
             ...item.replies,
             {
-              id: `pending-reply-${nextId++}`,
+              id: `${PENDING_REPLY}${nextId++}`,
               author: context?.user ?? "",
               avatar: context?.image ?? null,
               authorId: context?.userId ?? "",
