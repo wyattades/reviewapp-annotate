@@ -91,19 +91,20 @@
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
-    "octokit": "^5.0.5",
-    "zod": "^4.3.6"
+    "octokit": "^5.0.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24",
-    "@zumer/snapdom": "3.7.0",
-    "esbuild": "0.25.12",
-    "marked": "^18.1.1",
-    "playwright": "^1.64.1",
-    "preact": "^10.29.8",
-    "prettier": "^3.9.10",
-    "tsup": "^8.5.0",
-    "typescript": "~6.0.3"
+    "@types/node": "^26.6.12",
+    "@zumer/snapdom": "3.11.0",
+    "esbuild": "0.28.2",
+    "marked": "^18.4.4",
+    "playwright": "^1.66.1",
+    "preact": "^11.3.0",
+    "prettier": "^3.10.3",
+    "tsup": "^9.0.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-7": "npm:typescript@~7.1.2"
   },
   "packageManager": "pnpm@12.8.1"
 }

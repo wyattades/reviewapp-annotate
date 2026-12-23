@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { px } from "./px";
 
 const initials = (name: string) =>
   name
@@ -31,8 +32,7 @@ export function Avatar({
 }) {
   const [failed, setFailed] = useState(false);
   const style = {
-    width: size,
-    height: size,
+    ...px({ width: size, height: size }),
     ...(zIndex !== undefined && { zIndex }),
   };
   return src && !failed ? (

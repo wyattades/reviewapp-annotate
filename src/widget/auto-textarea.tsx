@@ -1,4 +1,4 @@
-import type { JSX, Ref } from "preact";
+import type { Ref, TextareaHTMLAttributes } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 
 function grow(el: HTMLTextAreaElement) {
@@ -12,7 +12,7 @@ export function AutoTextarea({
   inputRef,
   focusOnMount,
   ...rest
-}: JSX.TextareaHTMLAttributes<HTMLTextAreaElement> & {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
   value: string;
   inputRef?: Ref<HTMLTextAreaElement>;
   focusOnMount?: boolean;

@@ -313,7 +313,7 @@ export function createOctokitGitHub(
         },
       );
       return comments.map((comment) => ({
-        id: comment.id,
+        id: Number(comment.id),
         body: comment.body ?? "",
         authorLogin: comment.user?.login ?? "",
       }));
@@ -353,7 +353,7 @@ export function createOctokitGitHub(
         issue_number: issue,
         body,
       });
-      return { id: data.id };
+      return { id: Number(data.id) };
     },
 
     async updateComment(repo, id, body) {

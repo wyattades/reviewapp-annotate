@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { hasRegion, rectFromPoints } from "./geometry";
 import type { Rect } from "./types";
+import { px } from "./px";
 
 type Point = { x: number; y: number };
 
@@ -63,7 +64,7 @@ export function SelectOverlay({
 
   return (
     <>
-      <div class="hint" style={hintPlace}>
+      <div class="hint" style={px(hintPlace)}>
         {touch
           ? "Drag to select an area, or tap to drop a pin · Tap the button to cancel"
           : "Drag to select an area, or click to drop a pin · Esc to cancel"}
@@ -98,12 +99,12 @@ export function SelectOverlay({
       {shown && (
         <div
           class="region"
-          style={{
+          style={px({
             left: shown.x,
             top: shown.y,
             width: shown.w,
             height: shown.h,
-          }}
+          })}
         />
       )}
     </>

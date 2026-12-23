@@ -4,6 +4,7 @@ import { bakeStrokes, DrawingLayer, type Stroke } from "./drawing";
 import { hasRegion } from "./geometry";
 import { CloseIcon } from "./icons";
 import type { Attachment, Draft, Rect } from "./types";
+import { px } from "./px";
 
 /** The server takes up to this many images per comment. */
 const MAX_ATTACHMENTS = 3;
@@ -156,14 +157,19 @@ export function Composer({
         region && (
           <div
             class="region"
-            style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
+            style={px({
+              left: rect.x,
+              top: rect.y,
+              width: rect.w,
+              height: rect.h,
+            })}
           />
         )
       )}
       <div
         class="composer card"
         ref={card}
-        style={{ left, top }}
+        style={px({ left, top })}
         // the page's own shortcuts shouldn't fire while typing here
         onKeyDown={(event) => event.stopPropagation()}
         onKeyUp={(event) => event.stopPropagation()}

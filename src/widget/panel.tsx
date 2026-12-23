@@ -3,6 +3,7 @@ import { pageKey } from "./geometry";
 import { CheckCircleIcon } from "./icons";
 import { formatTime } from "./time";
 import type { ShownItem } from "./types";
+import { px } from "./px";
 
 /** Everyone's threads on the PR, across pages. */
 export function Panel({
@@ -39,7 +40,7 @@ export function Panel({
 
   if (!items.length) {
     return (
-      <div class="panel card" style={style}>
+      <div class="panel card" style={px(style)}>
         {header}
         <div class="empty">No comments yet.</div>
       </div>
@@ -78,7 +79,7 @@ export function Panel({
   };
 
   return (
-    <div class="panel card" style={style}>
+    <div class="panel card" style={px(style)}>
       {header}
       {open.map(row)}
       {resolved.length > 0 && <div class="section">Resolved</div>}
