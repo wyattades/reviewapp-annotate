@@ -87,7 +87,8 @@
     "build": "node --experimental-strip-types ./scripts/build.ts",
     "build:widget": "node --experimental-strip-types ./scripts/build.ts --widget-only",
     "typecheck": "pnpm build:widget && tsc --noEmit -p .",
-    "test": "pnpm build:widget && bun test",
+    "test": "pnpm build:widget && bun test src",
+    "test:visual": "playwright test",
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
@@ -95,11 +96,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@fontsource/fraunces": "^5.3.2",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
     "@zumer/snapdom": "3.11.0",
     "esbuild": "0.28.2",
     "marked": "^18.4.4",
-    "playwright": "^1.66.1",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "preact": "^11.3.0",
     "prettier": "^3.10.3",
     "tsup": "^9.0.0",

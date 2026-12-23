@@ -17,9 +17,18 @@ const patches = [
     find: "await fetch(f,{signal:m.signal,credentials:d,headers:s})",
     replace: "await proxyFetch(t,f,{signal:m.signal,credentials:d,headers:s})",
   },
+  {
+    // (src/core/clone.js, `deepClone`: `s` is the copy of the element `t`) A
+    // plugin can replace an element, but not restyle snapdom's copy of it.
+    find: "mc(t,s),e.nodeMap.set(s,t)",
+    replace: "mc(t,s),styleControl(s,t),e.nodeMap.set(s,t)",
+  },
 ];
 
-const api = fileURLToPath(new URL("../src/widget/api.ts", import.meta.url));
+const widget = (file: string) =>
+  JSON.stringify(
+    fileURLToPath(new URL(`../src/widget/${file}`, import.meta.url)),
+  );
 
 export const snapdomPatch: Plugin = {
   name: "snapdom-patch",
@@ -42,7 +51,9 @@ export const snapdomPatch: Plugin = {
           contents = contents.replace(find, () => replace);
         }
         return {
-          contents: `import { proxyFetch } from ${JSON.stringify(api)};\n${contents}`,
+          contents: `import { proxyFetch } from ${widget("api.ts")};
+import { styleControl } from ${widget("safari-controls.ts")};
+${contents}`,
           loader: "js",
         };
       },

@@ -16,5 +16,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["src", "scripts", "playground"]
+  "include": ["src", "scripts", "playground", "tests", "playwright.config.ts"]
 }

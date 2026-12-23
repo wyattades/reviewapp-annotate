@@ -1,5 +1,8 @@
 import { snapdom } from "@zumer/snapdom";
 import { IMAGE_PROXY } from "./api";
+import { progressBars } from "./safari-controls";
+import { isSafari } from "./safari";
+import { sharpShadows } from "./safari-shadows";
 import type { Rect } from "./types";
 
 /** Under the server's per-image cap (1.2M characters), with room to spare. */
@@ -38,8 +41,12 @@ export async function captureRegion(
       exclude: (element) => element === host,
       backgroundColor: pageBackground(),
       useProxy: IMAGE_PROXY,
+      plugins: isSafari ? [sharpShadows, progressBars] : [],
     });
-    return toJpeg(await result.toCanvas(), [1, 0.7, 0.5], 0.85);
+    const canvas: HTMLCanvasElement = await (isSafari
+      ? result.to("sharp")
+      : result.toCanvas());
+    return toJpeg(canvas, [1, 0.7, 0.5], 0.85);
   } catch (error) {
     console.warn("[review-widget] screenshot failed", error);
     return null;

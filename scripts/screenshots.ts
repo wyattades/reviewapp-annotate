@@ -19,7 +19,7 @@ import {
   type Browser,
   type BrowserContext,
   type Page,
-} from "playwright";
+} from "@playwright/test";
 import { servePlayground } from "./playground.ts";
 
 /** "now", for every shot: the threads' times are minutes before it */
