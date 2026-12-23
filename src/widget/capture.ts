@@ -1,5 +1,5 @@
 import { snapdom } from "@zumer/snapdom";
-import { imageProxyPrefix } from "./api";
+import { IMAGE_PROXY } from "./api";
 import type { Rect } from "./types";
 
 /** Under the server's per-image cap (1.2M characters), with room to spare. */
@@ -37,7 +37,7 @@ export async function captureRegion(
       // "remove" leaves scrolled boxes unclipped (snapdom 3.7)
       exclude: (element) => element === host,
       backgroundColor: pageBackground(),
-      useProxy: (await imageProxyPrefix()) ?? undefined,
+      useProxy: IMAGE_PROXY,
     });
     return toJpeg(await result.toCanvas(), [1, 0.7, 0.5], 0.85);
   } catch (error) {

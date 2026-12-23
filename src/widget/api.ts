@@ -45,30 +45,26 @@ export const api = (query = "", init: RequestInit = {}) =>
     },
   });
 
-let proxy: { prefix: string; until: number } | null = null;
+/** Where a screenshot can fetch an image from another site through the server: the image's URL goes on the end. */
+export const IMAGE_PROXY = `${API_BASE}/image-proxy?url=`;
 
 /**
- * Where a screenshot can fetch an image from another site through the server
- * (`…/image-proxy?token=…&url=`, the image's URL goes on the end), or null if
- * the server doesn't offer it. Its token is short-lived, and kept until a
- * minute before it runs out.
+ * How snapdom fetches what a screenshot needs (see `scripts/snapdom-patch.ts`):
+ * `url`, which it wants to get at `proxied` when it's on another site. Goes to
+ * the site itself first, since fonts and many images send CORS headers, and to
+ * the server's image proxy only if that's refused.
  */
-export async function imageProxyPrefix(): Promise<string | null> {
-  if (proxy && Date.now() < proxy.until) return proxy.prefix;
+export async function proxyFetch(
+  url: string,
+  proxied: string,
+  init: RequestInit,
+) {
+  if (proxied === url) return fetch(url, init);
   try {
-    const res = await api("/image-proxy-token");
-    if (!res.ok) return null;
-    const { token, expiresIn } = (await res.json()) as {
-      token: string;
-      expiresIn: number;
-    };
-    proxy = {
-      prefix: `${API_BASE}/image-proxy?token=${encodeURIComponent(token)}&url=`,
-      until: Date.now() + (expiresIn - 60) * 1000,
-    };
-    return proxy.prefix;
-  } catch {
-    return null;
+    return await fetch(url, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    return api(proxied.slice(API_BASE.length), init);
   }
 }
 
