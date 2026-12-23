@@ -5,8 +5,7 @@ export default defineConfig({
   testDir: "tests/visual",
   outputDir: "tests/results",
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  reporter: "list",
   use: { baseURL: "http://localhost:4399" },
   // the playground, for widget.spec.ts
   webServer: {
