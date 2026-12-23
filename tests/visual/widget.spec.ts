@@ -55,6 +55,7 @@ test("comments on a dragged region", async ({ page }) => {
     steps: 5,
   });
   const region = page.locator(".region");
+  await region.waitFor();
   near(await region.boundingBox(), drag);
   await page.mouse.up();
   near(await region.boundingBox(), drag);
@@ -85,4 +86,37 @@ test("comments on a dragged region", async ({ page }) => {
     return { width: image.width, height: image.height };
   });
   expect(size).toEqual({ width: drag.width * 2, height: drag.height * 2 });
+});
+
+test("opens, resolves and reopens a thread", async ({ page }) => {
+  const whole = { ratio: 1 };
+  const pin = page.locator('.pin[aria-label^="Thread by Grace"]');
+  const thread = page.locator(".thread");
+
+  await pin.hover();
+  await expect(page.locator(".preview")).toBeInViewport(whole);
+  await pin.click();
+  await expect(thread).toBeInViewport(whole);
+  // lined up with its pin, unless the edge of the screen is in the way
+  const at = (await pin.boundingBox())!;
+  const card = (await thread.boundingBox())!;
+  expect(card.x).toBeLessThanOrEqual(at.x + 4);
+  expect(card.x + card.width).toBeGreaterThan(at.x);
+
+  await thread.getByTitle("Resolve").click();
+  await page.keyboard.press("Escape");
+  await expect(pin).toHaveCount(0);
+
+  // resolved: it's only in the list
+  await page.locator(".seg.round.main").click();
+  await page.locator(".seg.round.side").click();
+  await expect(page.locator(".panel")).toBeInViewport(whole);
+  await page
+    .locator(".panel .item.resolved", { hasText: "Grace" })
+    .first()
+    .click();
+  await expect(thread).toBeInViewport(whole);
+  await thread.getByTitle("Reopen").click();
+  await page.keyboard.press("Escape");
+  await expect(pin).toBeVisible();
 });

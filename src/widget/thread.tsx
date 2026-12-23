@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { AutoTextarea } from "./auto-textarea";
 import { Avatar } from "./avatar";
 import { CheckCircleIcon, MoreIcon, SendIcon } from "./icons";
+import { px } from "./px";
 import { PIN_HEIGHT, THREAD_WIDTH } from "./styles";
 import { ThreadImages } from "./thread-images";
 import { formatTime } from "./time";
@@ -131,7 +132,7 @@ export function Thread({
   return (
     <div
       class="thread card"
-      style={place(rect)}
+      style={px(place(rect))}
       // a click inside is not a click outside (see the window listeners above)
       onPointerDown={(event) => {
         event.stopPropagation();
