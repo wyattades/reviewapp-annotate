@@ -7,3 +7,5 @@ playground/widget.js
 playground/widget.js.map
 playground/pr.js
 playground/pr.js.map
+tests/results
+playwright-report

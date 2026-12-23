@@ -1,4 +1,5 @@
 import type { BuildOptions } from "esbuild";
+import { snapdomPatch } from "./snapdom-patch.ts";
 
 /** How the widget is bundled: shared by the build and the playground. */
 export const widgetOptions = {
@@ -13,4 +14,5 @@ export const widgetOptions = {
   // with the page's: keep the bundle ASCII
   charset: "ascii",
   logLevel: "warning",
+  plugins: [snapdomPatch],
 } satisfies BuildOptions;

@@ -5,6 +5,7 @@ import { CheckCircleIcon } from "./icons";
 import { PIN_HEIGHT } from "./styles";
 import { formatTime } from "./time";
 import type { Rect, ShownItem } from "./types";
+import { px } from "./px";
 
 /** Who has commented in a thread, first to last, once each. */
 function participants(item: ShownItem) {
@@ -129,12 +130,12 @@ export function Pins({
       {outlined && hasRegion(outlined.rect) && (
         <div
           class="region hover"
-          style={{
+          style={px({
             left: outlined.rect.x,
             top: outlined.rect.y,
             width: outlined.rect.w,
             height: outlined.rect.h,
-          }}
+          })}
         />
       )}
       {placed.map(({ item, rect }) => (
@@ -142,7 +143,7 @@ export function Pins({
           key={item.id}
           type="button"
           class={`pin${item.resolved ? " resolved" : ""}${item.pending ? " pending" : ""}${item.id === openId ? " open" : ""}${drag?.id === item.id && drag.moved ? " dragging" : ""}${item.id === hoverId ? " hovered" : ""}`}
-          style={{ left: rect.x, top: rect.y - PIN_HEIGHT }}
+          style={px({ left: rect.x, top: rect.y - PIN_HEIGHT })}
           aria-label={`Thread by ${item.author}, ${item.replies.length + 1} comments`}
           title={item.pending ? undefined : "Drag to move"}
           onPointerDown={(event) => {
@@ -224,7 +225,7 @@ export function Pins({
       {previewed && (
         <div
           class="preview card"
-          style={previewPosition(previewed.rect)}
+          style={px(previewPosition(previewed.rect))}
           title="Open the thread"
           onPointerDown={(event) => event.stopPropagation()}
           onPointerEnter={() => onHover(previewed.item.id)}

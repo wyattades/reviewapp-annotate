@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import type { Rect } from "./types";
+import { px } from "./px";
 
 /** A freehand line, in pixels from the rectangle's top-left corner. */
 export type Stroke = { x: number; y: number }[];
@@ -40,7 +41,7 @@ export function DrawingLayer({
   return (
     <div
       class="region drawing"
-      style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
+      style={px({ left: rect.x, top: rect.y, width: rect.w, height: rect.h })}
       title="Draw to mark it up"
       onPointerDown={(event) => {
         // a press on our own UI is not a click outside the composer

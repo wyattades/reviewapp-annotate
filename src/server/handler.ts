@@ -5,6 +5,7 @@ import { connectPage, htmlResponse } from "./connect";
 import { corsHeaders } from "./cors";
 import { participantsOf, type ReviewEvent } from "./events";
 import { createOctokitGitHub, type PullInfo } from "./github";
+import { fetchImage, publicUrl } from "./image-proxy";
 import { githubRefLock } from "./lock";
 import { normalizeOrigin } from "./origin";
 import { defaultProviders } from "./providers";
@@ -22,6 +23,8 @@ const rectSchema = z.object({
   w: z.number(),
   h: z.number(),
 });
+
+/** How long a token for the image proxy lasts: long enough for a screenshot or a few. */
 
 /** How long a PR's title and author are remembered. */
 const PULL_TTL_MS = 5 * 60_000;
@@ -87,6 +90,7 @@ type Authorized =
  * - `DELETE {basePath}?id=` (and `&reply=`): remove your own
  * - `GET {basePath}/connect?origin=`: the sign-in popup
  * - `GET {basePath}/asset?id=&n=`: one of a thread's images
+ * - `GET {basePath}/image-proxy?url=`: an image from another site, for a screenshot
  * - `GET {basePath}/widget.js`: the browser widget, for review apps to load
  */
 export function createHandler(config: ReviewAnnotateConfig) {
@@ -307,6 +311,30 @@ export function createHandler(config: ReviewAnnotateConfig) {
     }
   }
 
+  /**
+   * An image from another site: what a page can't read for a screenshot
+   * without CORS headers. See `./image-proxy`.
+   */
+  async function imageProxy(request: Request) {
+    const url = publicUrl(new URL(request.url).searchParams.get("url"));
+    if (!url) return json(request, { error: "Not a public URL" }, 400);
+    const image = await fetchImage(url).catch(() => null);
+    if (!image) return json(request, { error: "Couldn't load the image" }, 502);
+    // streamed through as it arrives; one that passes the size cap is cut off
+    return new Response(image.body, {
+      headers: {
+        ...corsHeaders(request),
+        "content-type": image.contentType,
+        ...(image.length !== null && {
+          "content-length": String(image.length),
+        }),
+        "cache-control": "private, max-age=300",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'",
+      },
+    });
+  }
+
   async function get(
     request: Request,
     auth: Extract<Authorized, { ok: true }>,
@@ -476,6 +504,15 @@ export function createHandler(config: ReviewAnnotateConfig) {
       const auth = await authorize(request);
       if (!auth.ok) return json(request, { error: auth.error }, auth.status);
       return asset(request, auth);
+    }
+    if (
+      path === `${base}/image-proxy` &&
+      request.method === "GET" &&
+      config.imageProxy !== false
+    ) {
+      const auth = await authorize(request);
+      if (!auth.ok) return json(request, { error: auth.error }, auth.status);
+      return imageProxy(request);
     }
     if (path !== base) return json(request, { error: "Not found" }, 404);
 

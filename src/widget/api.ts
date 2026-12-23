@@ -45,6 +45,29 @@ export const api = (query = "", init: RequestInit = {}) =>
     },
   });
 
+/** Where a screenshot can fetch an image from another site through the server: the image's URL goes on the end. */
+export const IMAGE_PROXY = `${API_BASE}/image-proxy?url=`;
+
+/**
+ * How snapdom fetches what a screenshot needs (see `scripts/snapdom-patch.ts`):
+ * `url`, which it wants to get at `proxied` when it's on another site. Goes to
+ * the site itself first, since fonts and many images send CORS headers, and to
+ * the server's image proxy only if that's refused.
+ */
+export async function proxyFetch(
+  url: string,
+  proxied: string,
+  init: RequestInit,
+) {
+  if (proxied === url) return fetch(url, init);
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    return api(proxied.slice(API_BASE.length), init);
+  }
+}
+
 /** Opens the server's sign-in popup; it posts the token back (see `listenForToken`). */
 export function openSignIn() {
   window.open(

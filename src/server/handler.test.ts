@@ -19,6 +19,7 @@ function setup(
   options: {
     latencyMs?: number;
     images?: Parameters<typeof createHandler>[0]["images"];
+    imageProxy?: boolean;
     onEvent?: Parameters<typeof createHandler>[0]["onEvent"];
     waitUntil?: Parameters<typeof createHandler>[0]["waitUntil"];
     pr?: Parameters<ReturnType<typeof createFakeGitHub>["addPull"]>[1];
@@ -52,6 +53,7 @@ function setup(
     },
     signInUrl: (returnTo) => `/login?next=${encodeURIComponent(returnTo)}`,
     images: options.images,
+    imageProxy: options.imageProxy,
     onEvent: options.onEvent,
     waitUntil: options.waitUntil,
     onError: (error) => errors.push(error),
@@ -203,6 +205,74 @@ describe("the widget script", () => {
     const script = await res.text();
     assert.ok(script.length > 10_000, "it's the real bundle");
     assert.ok(script.includes("reviewapp-annotate-token"));
+  });
+});
+
+describe("the image proxy", () => {
+  /** stands in for the internet while `run` runs */
+  async function withFetch<T>(
+    routes: Record<string, () => Response>,
+    run: () => Promise<T>,
+  ) {
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) =>
+      routes[String(input)]?.() ??
+      new Response("missing", { status: 404 })) as typeof fetch;
+    try {
+      return await run();
+    } finally {
+      globalThis.fetch = real;
+    }
+  }
+  const png = () =>
+    new Response(new Uint8Array([1, 2, 3]), {
+      headers: { "content-type": "image/png" },
+    });
+  const proxy = (url: string) => ({
+    query: `/image-proxy?url=${encodeURIComponent(url)}`,
+  });
+
+  it("fetches public images for a signed-in reviewer", async () => {
+    const { call, signIn } = setup();
+    const token = await signIn("ada");
+    const res = await withFetch({ "https://cdn.test/a.png": png }, () =>
+      call("GET", token, proxy("https://cdn.test/a.png")),
+    );
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("content-type"), "image/png");
+    assert.equal(res.headers.get("access-control-allow-origin"), ORIGIN);
+    assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+    assert.deepEqual(
+      new Uint8Array(await res.arrayBuffer()),
+      new Uint8Array([1, 2, 3]),
+    );
+  });
+
+  it("refuses anyone else, other apps, and private URLs", async () => {
+    const { call, signIn } = setup();
+    const token = await signIn("ada");
+    const url = "https://cdn.test/a.png";
+    await withFetch({ [url]: png }, async () => {
+      const status = async (
+        token: string | null,
+        url: string,
+        origin?: string,
+      ) =>
+        (await call("GET", token, { ...proxy(url), ...(origin && { origin }) }))
+          .status;
+      assert.equal(await status(null, url), 401);
+      assert.equal(await status("garbage", url), 401);
+      assert.equal(await status(token, url, "https://other.test"), 403);
+      assert.equal(await status(token, "http://169.254.169.254/latest"), 400);
+      assert.equal(await status(token, "https://cdn.test/missing.png"), 502);
+    });
+  });
+
+  it("is gone with imageProxy: false", async () => {
+    const { call, signIn } = setup({ imageProxy: false });
+    const token = await signIn("ada");
+    const res = await call("GET", token, proxy("https://cdn.test/a.png"));
+    assert.equal(res.status, 404);
   });
 });
 

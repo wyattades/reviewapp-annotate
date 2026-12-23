@@ -27,7 +27,15 @@ import { Pins } from "./pins";
 import { SelectOverlay } from "./select-overlay";
 import { PANEL_WIDTH, ROUND_SIZE, STYLES } from "./styles";
 import { Thread, type ThreadActions } from "./thread";
-import type { Context, Draft, Rect, ShownItem, Target } from "./types";
+import {
+  type Context,
+  type Draft,
+  PENDING_REPLY,
+  type Rect,
+  type ShownItem,
+  type Target,
+} from "./types";
+import { px } from "./px";
 
 const POLL_MS = 10_000;
 /** How long a problem that can't be retried stays in the pill. */
@@ -66,7 +74,7 @@ export function App({ host }: { host: HTMLElement }) {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [, setLayoutTick] = useState(0);
   const queued = useRef(false);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout>>();
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** replies written to a comment that's still sending, to go out once it has an id */
   const queuedReplies = useRef(new Map<string, string[]>());
   /** whether the round button was last pressed by a finger */
@@ -391,7 +399,7 @@ export function App({ host }: { host: HTMLElement }) {
                   replies: [
                     ...p.replies,
                     {
-                      id: `pending-reply-${nextId++}`,
+                      id: `${PENDING_REPLY}${nextId++}`,
                       author: context?.user ?? "",
                       avatar: context?.image ?? null,
                       authorId: context?.userId ?? "",
@@ -410,7 +418,7 @@ export function App({ host }: { host: HTMLElement }) {
           replies: [
             ...item.replies,
             {
-              id: `pending-reply-${nextId++}`,
+              id: `${PENDING_REPLY}${nextId++}`,
               author: context?.user ?? "",
               avatar: context?.image ?? null,
               authorId: context?.userId ?? "",
@@ -646,13 +654,13 @@ export function App({ host }: { host: HTMLElement }) {
             // too close to the top for the tooltip above it
             innerHeight - pos.bottom - ROUND_SIZE < 48 ? " tip-below" : ""
           }${onLeft ? " on-left" : ""}`}
-          style={
+          style={px(
             // pinned by the round button's edge nearest the middle, so what's
             // beside it (the Comments button, a problem) grows toward the middle
             onLeft
               ? { left: barLeft, bottom: pos.bottom }
-              : { right: pos.right, bottom: pos.bottom }
-          }
+              : { right: pos.right, bottom: pos.bottom },
+          )}
           {...dragHandlers}
         >
           {/* while adding a comment (or reading the list): the way to the list, beside the round button */}

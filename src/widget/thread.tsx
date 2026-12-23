@@ -2,10 +2,16 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { AutoTextarea } from "./auto-textarea";
 import { Avatar } from "./avatar";
 import { CheckCircleIcon, MoreIcon, SendIcon } from "./icons";
+import { px } from "./px";
 import { PIN_HEIGHT, THREAD_WIDTH } from "./styles";
 import { ThreadImages } from "./thread-images";
 import { formatTime } from "./time";
-import type { Rect, ShownItem, StoredReply } from "./types";
+import {
+  PENDING_REPLY,
+  type Rect,
+  type ShownItem,
+  type StoredReply,
+} from "./types";
 
 export type ThreadActions = {
   resolve: (item: ShownItem, resolved: boolean) => void;
@@ -131,7 +137,7 @@ export function Thread({
   return (
     <div
       class="thread card"
-      style={place(rect)}
+      style={px(place(rect))}
       // a click inside is not a click outside (see the window listeners above)
       onPointerDown={(event) => {
         event.stopPropagation();
@@ -151,7 +157,9 @@ export function Thread({
       onKeyPress={(event) => event.stopPropagation()}
     >
       {messages.map((message) => {
-        const mine = message.authorId === userId && !item.pending;
+        // nothing to edit or delete until the server has it
+        const sent = !item.pending && !message.key.startsWith(PENDING_REPLY);
+        const mine = message.authorId === userId && sent;
         const isItem = message.key === "item";
         return (
           <div class="msg" key={message.key}>

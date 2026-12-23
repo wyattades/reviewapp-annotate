@@ -1,3 +1,5 @@
 # esbuild's binary comes from its platform package; its install script isn't needed
 allowBuilds:
   esbuild: false
+# TypeScript, twice in package.json: `typescript-7` is the compiler (`tsc`), and
+# `typescript` is 6's compiler API, which 7 dropped and tsup still calls
