@@ -98,6 +98,9 @@ export async function serve() {
         return send("image/png", photo);
       case "/api/widget.js":
         return send("text/javascript", script);
+      // html2canvas-pro's, which can't send a token (see entry.ts)
+      case "/open-proxy":
+        return send("image/png", photo);
       case "/api/image-proxy": {
         const target = url.searchParams.get("url")!;
         proxied.push(target);

@@ -1,5 +1,5 @@
-import { expect, type Page } from "@playwright/test";
-import { difference, type Region, test, widgetScreenshot } from "./fixtures.ts";
+import { expect } from "@playwright/test";
+import { difference, regionOf, test, widgetScreenshot } from "./fixtures.ts";
 
 /**
  * Each section of page.html, and how much of its screenshot may differ from
@@ -18,19 +18,6 @@ const CASES: Record<string, { chrome: number; safari: number }> = {
   "native-controls": { chrome: 0.3, safari: 3 },
   scrolled: { chrome: 0.2, safari: 2 },
 };
-
-/** Where a section is in the viewport, in whole pixels like a dragged rectangle. */
-async function regionOf(page: Page, name: string): Promise<Region> {
-  const section = page.locator(`[data-case="${name}"]`);
-  await section.scrollIntoViewIfNeeded();
-  const box = (await section.boundingBox())!;
-  return {
-    x: Math.round(box.x),
-    y: Math.round(box.y),
-    width: Math.round(box.width),
-    height: Math.round(box.height),
-  };
-}
 
 for (const [name, limits] of Object.entries(CASES)) {
   test(name, async ({ cases: page }, info) => {

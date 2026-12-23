@@ -232,6 +232,9 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+      html2canvas-pro:
+        specifier: ^2.6.9
+        version: 2.6.9
       marked:
         specifier: ^18.4.4
         version: 18.4.4
@@ -1282,6 +1285,12 @@ packages:
     engines: { node: ^8.16.0 || ^10.6.0 || >=11.0.0 }
     os: [darwin]
 
+  html2canvas-pro@2.6.9:
+    resolution:
+      {
+        integrity: sha512-LL84pNW3YN/NMN4v/4i8T7oqXDPLog1Iq+syRWDV4LDNsSRbJR2APe9TQWPj6wbDGlkDFl1OPvyPziNRHK86WQ==,
+      }
+
   joycon@3.1.1:
     resolution:
       {
@@ -2096,6 +2105,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  html2canvas-pro@2.6.9: {}
 
   joycon@3.1.1: {}
 

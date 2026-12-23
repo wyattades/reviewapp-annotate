@@ -102,6 +102,7 @@
     "@types/pngjs": "^6.0.5",
     "@zumer/snapdom": "3.11.0",
     "esbuild": "0.28.2",
+    "html2canvas-pro": "^2.6.9",
     "marked": "^18.4.4",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
