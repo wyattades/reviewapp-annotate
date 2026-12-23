@@ -1,13 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** `pnpm test:visual`: the widget's screenshots, and the widget itself, in Chrome's and Safari's engines. */
+/**
+ * In Chrome's and Safari's engines: `pnpm test:e2e` uses the widget on the
+ * playground, and `pnpm test:visual` checks its screenshots (not in CI).
+ */
 export default defineConfig({
-  testDir: "tests/visual",
+  testDir: "tests",
   outputDir: "tests/results",
   fullyParallel: true,
   reporter: "list",
   use: { baseURL: "http://localhost:4399" },
-  // the playground, for widget.spec.ts
+  // the playground, for tests/e2e
   webServer: {
     command: "pnpm dev",
     env: { PORT: "4399" },

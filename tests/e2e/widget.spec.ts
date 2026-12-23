@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -119,4 +119,130 @@ test("opens, resolves and reopens a thread", async ({ page }) => {
   await thread.getByTitle("Reopen").click();
   await page.keyboard.press("Escape");
   await expect(pin).toBeVisible();
+});
+
+/** The first of the playground's threads by Grace, as the fake server has it saved. */
+const saved = (page: Page) =>
+  page.evaluate(() => {
+    const threads = JSON.parse(
+      localStorage.getItem("playground-threads") ?? "[]",
+    ) as {
+      author: string;
+      text: string;
+      replies: { author: string; text: string; editedAt?: string }[];
+    }[];
+    return threads.find((thread) => thread.author === "Grace");
+  });
+/** What's in that thread's replies, once saved. */
+const replies = async (page: Page) =>
+  (await saved(page))?.replies.map((reply) => reply.text);
+
+test("replies to a thread, then edits and deletes the reply", async ({
+  page,
+}) => {
+  const pin = page.locator('.pin[aria-label^="Thread by Grace"]');
+  const thread = page.locator(".thread");
+  const messages = thread.locator(".msg");
+  await pin.click();
+  await expect(messages).toHaveCount(2);
+
+  // the reply box has the cursor already
+  await expect(thread.getByPlaceholder("Reply…")).toBeFocused();
+  await page.keyboard.type("Looks good now");
+  await page.keyboard.press("Enter");
+  const mine = messages.nth(2);
+  await expect(mine.locator(".text")).toHaveText("Looks good now");
+  await expect(thread.getByPlaceholder("Reply…")).toHaveValue("");
+  await expect(pin.locator(".count")).toHaveText("3");
+  await expect
+    .poll(() => replies(page))
+    .toEqual(["On it, pushing now.", "Looks good now"]);
+
+  // someone else's comment has no menu
+  await expect(messages.nth(0).getByTitle("More")).toHaveCount(0);
+
+  await mine.getByTitle("More").click();
+  await expect(mine.locator(".menu")).toBeInViewport({ ratio: 1 });
+  await mine.getByRole("button", { name: "Edit" }).click();
+  await mine.locator("textarea").fill("Looks great now");
+  await mine.getByRole("button", { name: "Save" }).click();
+  await expect(mine.locator(".text")).toHaveText("Looks great now");
+  await expect
+    .poll(() => replies(page))
+    .toEqual(["On it, pushing now.", "Looks great now"]);
+
+  // Escape leaves an edit, not the thread
+  await mine.getByTitle("More").click();
+  await mine.getByRole("button", { name: "Edit" }).click();
+  await mine.locator("textarea").fill("Never mind");
+  await page.keyboard.press("Escape");
+  await expect(mine.locator(".text")).toHaveText("Looks great now");
+
+  await mine.getByTitle("More").click();
+  await mine.getByRole("button", { name: "Delete" }).click();
+  await expect(messages).toHaveCount(2);
+  await expect.poll(() => replies(page)).toEqual(["On it, pushing now."]);
+
+  // and that's what a reload shows
+  await page.reload();
+  await expect(pin.locator(".count")).toHaveText("2");
+});
+
+test("edits and deletes a thread", async ({ page }) => {
+  // Grace's own
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "playground-user",
+      JSON.stringify({ author: "Grace", authorId: "grace" }),
+    ),
+  );
+  await page.reload();
+  const pin = page.locator('.pin[aria-label^="Thread by Grace"]');
+  const first = page.locator(".thread .msg").first();
+
+  await pin.click();
+  await first.getByTitle("More").click();
+  await first.getByRole("button", { name: "Edit" }).click();
+  await first.locator("textarea").fill("Use the brand green here");
+  await first.getByRole("button", { name: "Save" }).click();
+  await expect(first.locator(".text")).toHaveText("Use the brand green here");
+  await expect
+    .poll(async () => (await saved(page))?.text)
+    .toBe("Use the brand green here");
+
+  await first.getByTitle("More").click();
+  await first.getByRole("button", { name: "Delete" }).click();
+  await expect(page.locator(".thread")).toHaveCount(0);
+  await expect(pin).toHaveCount(0);
+  await expect.poll(() => saved(page)).toBeUndefined();
+  await page.reload();
+  await page.locator(".seg.round.main .count").waitFor();
+  await expect(pin).toHaveCount(0);
+});
+
+test("drags a pin to move its thread", async ({ page }) => {
+  const pin = page.locator('.pin[aria-label^="Thread by Grace"]');
+  const from = (await pin.boundingBox())!;
+  const grab = { x: from.x + 10, y: from.y + 10 };
+  const by = { x: -180, y: 90 };
+
+  await page.mouse.move(grab.x, grab.y);
+  await page.mouse.down();
+  await page.mouse.move(grab.x + by.x, grab.y + by.y, { steps: 8 });
+  await page.mouse.up();
+  // a drag isn't a click: the thread stays shut
+  await expect(page.locator(".thread")).toHaveCount(0);
+
+  const moved = { ...from, x: from.x + by.x, y: from.y + by.y };
+  await page.mouse.move(5, 5);
+  near(await pin.boundingBox(), moved);
+  // saved there, too
+  await expect.poll(() => saved(page)).toBeDefined();
+  await page.reload();
+  await pin.waitFor();
+  near(await pin.boundingBox(), moved);
+
+  // and it still opens
+  await pin.click();
+  await expect(page.locator(".thread")).toBeInViewport({ ratio: 1 });
 });
