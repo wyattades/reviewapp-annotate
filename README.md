@@ -173,7 +173,9 @@ createHandler({
 
 ### Custom providers
 
-A provider tells the server which bot's PR comments to trust, and how to read the review app URLs out of one (`parseUrls` returns URLs or bare hostnames, or `[]` for a comment that isn't announcing a preview). This one finds Heroku review apps from a comment your GitHub Actions workflow posts:
+A provider tells the server which bots' PR comments to trust (`botLogins`), and how to find a PR's review apps (`parseUrls`). `parseUrls` is called once for each PR the server reads. It gets the PR's `repo`, `number`, `state` and `headRef`, plus `comments`: the bodies of the comments those bots left, oldest first. It returns URLs or bare hostnames, or `[]` if the PR has none of this provider's.
+
+This one finds Heroku review apps from a comment your GitHub Actions workflow posts:
 
 ```ts
 import type { Provider } from "reviewapp-annotate/server";
@@ -181,11 +183,32 @@ import type { Provider } from "reviewapp-annotate/server";
 const heroku: Provider = {
   id: "heroku",
   botLogins: ["github-actions[bot]"],
-  parseUrls: (commentBody) =>
-    commentBody.match(/https:\/\/[\w.-]+\.herokuapp\.com/g) ?? [],
+  parseUrls: ({ comments }) =>
+    comments.flatMap(
+      (body) => body.match(/https:\/\/[\w.-]+\.herokuapp\.com/g) ?? [],
+    ),
 };
 
 createHandler({ additionalProviders: [heroku] /* ... */ });
+```
+
+Where a host names each preview after its branch, a provider needs no comment at all. This one finds Cloudflare Worker Previews on a custom domain:
+
+```ts
+const previews: Provider = {
+  id: "worker-previews",
+  parseUrls: ({ repo, headRef }) => {
+    if (repo !== "acme/site") return [];
+    // how Cloudflare names a Preview: lowercased, other characters as `-`,
+    // cut so `<name>-<worker>` fits in a 63-character DNS label
+    const name = headRef
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 63 - "-site".length);
+    return [`https://${name}.previews.acme.com`];
+  },
+};
 ```
 
 ## Notifications
@@ -231,6 +254,31 @@ Who hears about what:
 - Never the person who did it, and once each. A message has the thread's text, a screenshot when it's somewhere Slack can fetch (not a private repo), and buttons to the thread on GitHub and the page.
 
 For something other than Slack, use `recipientsFor(event)` from the same import to get who should hear, and write your own message.
+
+## Your own toolbar
+
+If your app already has a toolbar, the comment buttons can live in it. Add `data-launcher="external"` to the script tag and the widget draws no bar of its own. Pins, threads, the composer and the list of comments still come from the widget.
+
+```html
+<script
+  src="https://your-app.example.com/api/reviewapp-annotate/widget.js"
+  data-launcher="external"
+></script>
+```
+
+Your toolbar drives it through `window.reviewappAnnotate`, which is there once the `reviewapp-annotate:ready` event has fired on `window`:
+
+```ts
+const widget = window.reviewappAnnotate;
+const unsubscribe = widget.subscribe((state) => {
+  // state: { signedIn, loading, status, prNumber, commentUrl, count, selecting, listOpen, saving, problem }
+});
+
+commentButton.onclick = () => widget.toggleComment(); // signs in first when needed
+listButton.onclick = () => widget.toggleList(listButton); // the list opens beside it
+```
+
+`retry()` and `dismiss()` act on `state.problem`, a comment that didn't save. Give your toolbar the `data-reviewapp-annotate-launcher` attribute, so pressing it doesn't count as a click outside the list. Keep it above the widget's layers, at a `z-index` of `2147483647`, so it stays clickable while someone is picking a spot to comment on.
 
 ## Theming
 

@@ -1,19 +1,41 @@
 /**
  * How to find a review app's PR: hosting providers announce each preview in a
  * comment on the PR, from a bot. A provider says which accounts' comments to
- * trust and how to read the preview hostnames out of one, by the comment's own
- * structure, so a custom domain is found as readily as `*.vercel.app`.
+ * trust and how to read the preview hostnames out of them, by the comment's
+ * own structure, so a custom domain is found as readily as `*.vercel.app`.
+ *
+ * It's told about the PR too, so where a host names its previews after the
+ * branch, a provider can work them out with no comment at all.
  */
 export type Provider = {
   id: string;
   /** the accounts whose comments name its review apps: anyone else's are ignored */
-  botLogins: string[];
+  botLogins?: string[];
   /**
-   * The review apps a comment announces, as URLs (`https://…`) or bare
-   * hostnames; none if it isn't this provider's kind of comment.
+   * The review apps a PR has, as URLs (`https://…`) or bare hostnames; none
+   * if it has none of this provider's. Called once for every PR the finder
+   * reads, whether or not its bots have commented.
    */
-  parseUrls: (commentBody: string) => string[];
+  parseUrls: (pr: ProviderPr) => string[];
 };
+
+/** What a provider's `parseUrls` is told about a PR. */
+export type ProviderPr = {
+  /** `owner/name` */
+  repo: string;
+  number: number;
+  state: "open" | "closed";
+  /** the head branch's name */
+  headRef: string;
+  /** the bodies of the comments its `botLogins` left on it, oldest first */
+  comments: string[];
+};
+
+/** Reads each of the PR's bot comments with `parse`. */
+const eachComment =
+  (parse: (commentBody: string) => string[]) =>
+  ({ comments }: ProviderPr) =>
+    unique(comments.flatMap(parse));
 
 type ProviderOptions = {
   /** to trust other accounts, e.g. your own workflow's, instead of the default */
@@ -105,7 +127,9 @@ export function previewHosts(body: string) {
 export const vercel = (options: ProviderOptions = {}): Provider => ({
   id: "vercel",
   botLogins: options.botLogins ?? ["vercel[bot]"],
-  parseUrls: (body) => (/vercel/i.test(body) ? previewHosts(body) : []),
+  parseUrls: eachComment((body) =>
+    /vercel/i.test(body) ? previewHosts(body) : [],
+  ),
 });
 
 /**
@@ -116,7 +140,9 @@ export const vercel = (options: ProviderOptions = {}): Provider => ({
 export const cloudflare = (options: ProviderOptions = {}): Provider => ({
   id: "cloudflare",
   botLogins: options.botLogins ?? ["cloudflare-workers-and-pages[bot]"],
-  parseUrls: (body) => (/cloudflare/i.test(body) ? previewHosts(body) : []),
+  parseUrls: eachComment((body) =>
+    /cloudflare/i.test(body) ? previewHosts(body) : [],
+  ),
 });
 
 /**
@@ -127,15 +153,14 @@ export const cloudflare = (options: ProviderOptions = {}): Provider => ({
 export const netlify = (options: ProviderOptions = {}): Provider => ({
   id: "netlify",
   botLogins: options.botLogins ?? ["netlify[bot]"],
-  parseUrls: (body) =>
+  parseUrls: eachComment((body) =>
     /netlify/i.test(body)
-      ? unique(
-          links(body)
-            .filter((link) => /^https?:\/\//.test(link.text))
-            .filter((link) => /(deploy|branch) preview\W*$/i.test(link.before))
-            .map((link) => hostnameOf(link.url)),
-        )
+      ? links(body)
+          .filter((link) => /^https?:\/\//.test(link.text))
+          .filter((link) => /(deploy|branch) preview\W*$/i.test(link.before))
+          .flatMap((link) => hostnameOf(link.url) ?? [])
       : [],
+  ),
 });
 
 export const defaultProviders = (): Provider[] => [
